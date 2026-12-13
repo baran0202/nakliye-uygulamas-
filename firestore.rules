@@ -1,0 +1,351 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'mbaransahinn@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprints
+    function isValidUserPublic(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'rating', 'ratingCount', 'warningsCount', 'accountStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'rating', 'ratingCount', 'warningsCount', 'accountStatus', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.role in ['customer', 'driver']
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.ratingCount is number && data.ratingCount >= 0 && data.ratingCount <= 100000
+        && data.warningsCount is number && data.warningsCount >= 0 && data.warningsCount <= 10
+        && data.accountStatus in ['active', 'blocked', 'last_chance', 'banned']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPii(data, userId) {
+      return data.keys().hasAll(['uid', 'phone', 'tcKimlikLast4', 'otpVerified', 'identityVerified', 'selfieVerified', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'phone', 'tcKimlikLast4', 'otpVerified', 'identityVerified', 'selfieVerified', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 20
+        && data.tcKimlikLast4 is string && data.tcKimlikLast4.size() == 4 && data.tcKimlikLast4.matches('^[0-9]{4}$')
+        && data.otpVerified is bool
+        && data.identityVerified is bool
+        && data.selfieVerified is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDriver(data, driverId) {
+      return data.keys().hasAll([
+          'driverId', 'ownerUid', 'fullName', 'category', 'pricePerKm', 'baseFee', 'loadingFee',
+          'vehicleBrand', 'vehicleModel', 'vehicleYear', 'plate', 'capacityInfo', 'ibanMasked',
+          'paymentMethods', 'approvalStatus', 'subscriptionStatus', 'trialDaysLeft', 'isOnline',
+          'fakeGpsDetected', 'lat', 'lng', 'rating', 'completedTrips', 'warningsCount',
+          'accountStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'driverId', 'ownerUid', 'fullName', 'category', 'pricePerKm', 'baseFee', 'loadingFee',
+          'vehicleBrand', 'vehicleModel', 'vehicleYear', 'plate', 'capacityInfo', 'ibanMasked',
+          'paymentMethods', 'approvalStatus', 'subscriptionStatus', 'trialDaysLeft', 'isOnline',
+          'fakeGpsDetected', 'lat', 'lng', 'rating', 'completedTrips', 'warningsCount',
+          'accountStatus', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.driverId)
+        && data.driverId == driverId
+        && isValidId(data.ownerUid)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.category in ['kurye', 'sehir_ici_nakliye', 'sehirler_arasi_nakliye', 'taksi', 'paylasimli']
+        && data.pricePerKm is number && data.pricePerKm >= 0 && data.pricePerKm <= 10000
+        && data.baseFee is number && data.baseFee >= 0 && data.baseFee <= 50000
+        && data.loadingFee is number && data.loadingFee >= 0 && data.loadingFee <= 50000
+        && data.vehicleBrand is string && data.vehicleBrand.size() >= 1 && data.vehicleBrand.size() <= 40
+        && data.vehicleModel is string && data.vehicleModel.size() >= 1 && data.vehicleModel.size() <= 40
+        && data.vehicleYear is number && data.vehicleYear >= 1980 && data.vehicleYear <= 2030
+        && data.plate is string && data.plate.size() >= 4 && data.plate.size() <= 16
+        && data.capacityInfo is string && data.capacityInfo.size() >= 2 && data.capacityInfo.size() <= 120
+        && data.ibanMasked is string && data.ibanMasked.size() >= 4 && data.ibanMasked.size() <= 40
+        && data.paymentMethods is list && data.paymentMethods.size() >= 1 && data.paymentMethods.size() <= 5
+        && data.paymentMethods[0] is string
+        && data.approvalStatus in ['pending', 'approved', 'rejected']
+        && data.subscriptionStatus in ['trial', 'active', 'expired']
+        && data.trialDaysLeft is number && data.trialDaysLeft >= 0 && data.trialDaysLeft <= 365
+        && data.isOnline is bool
+        && data.fakeGpsDetected is bool
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.completedTrips is number && data.completedTrips >= 0 && data.completedTrips <= 100000
+        && data.warningsCount is number && data.warningsCount >= 0 && data.warningsCount <= 10
+        && data.accountStatus in ['active', 'blocked', 'last_chance', 'banned']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContract(data, contractId) {
+      return data.keys().hasAll(['contractId', 'uid', 'contractType', 'scrolledToBottom', 'deviceInfo', 'acceptedAt'])
+        && data.keys().hasOnly(['contractId', 'uid', 'contractType', 'scrolledToBottom', 'deviceInfo', 'acceptedAt'])
+        && isValidId(data.contractId)
+        && data.contractId == contractId
+        && isValidId(data.uid)
+        && data.contractType in ['driver_onboarding_agreement', 'son_hak_apology_commitment']
+        && data.scrolledToBottom == true
+        && data.deviceInfo is string && data.deviceInfo.size() >= 5 && data.deviceInfo.size() <= 300
+        && data.acceptedAt is timestamp;
+    }
+
+    function isValidBooking(data, bookingId) {
+      return data.keys().hasAll([
+          'bookingId', 'customerUid', 'driverUid', 'driverId', 'serviceType',
+          'originLabel', 'destinationLabel', 'distanceKm', 'durationMin',
+          'totalPrice', 'pinCode', 'pinVerified', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'bookingId', 'customerUid', 'driverUid', 'driverId', 'serviceType',
+          'originLabel', 'destinationLabel', 'distanceKm', 'durationMin',
+          'totalPrice', 'pinCode', 'pinVerified', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.bookingId)
+        && data.bookingId == bookingId
+        && isValidId(data.customerUid)
+        && isValidId(data.driverUid)
+        && isValidId(data.driverId)
+        && data.serviceType in ['nakliye', 'kurye', 'taksi', 'paylasimli']
+        && data.originLabel is string && data.originLabel.size() >= 2 && data.originLabel.size() <= 160
+        && data.destinationLabel is string && data.destinationLabel.size() >= 2 && data.destinationLabel.size() <= 160
+        && data.distanceKm is number && data.distanceKm >= 0.1 && data.distanceKm <= 5000
+        && data.durationMin is number && data.durationMin >= 1 && data.durationMin <= 10000
+        && data.totalPrice is number && data.totalPrice >= 0 && data.totalPrice <= 1000000
+        && data.pinCode is string && data.pinCode.size() == 4 && data.pinCode.matches('^[0-9]{4}$')
+        && data.pinVerified is bool
+        && data.status in ['active', 'in_progress', 'completed', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSosAlert(data, alertId) {
+      return data.keys().hasAll(['alertId', 'reporterUid', 'reporterName', 'reporterRole', 'lat', 'lng', 'note', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['alertId', 'reporterUid', 'reporterName', 'reporterRole', 'lat', 'lng', 'note', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.alertId)
+        && data.alertId == alertId
+        && isValidId(data.reporterUid)
+        && data.reporterName is string && data.reporterName.size() >= 2 && data.reporterName.size() <= 80
+        && data.reporterRole in ['customer', 'driver']
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.note is string && data.note.size() >= 2 && data.note.size() <= 300
+        && data.status in ['open', 'resolved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPublic(incoming(), userId)
+        && incoming().warningsCount == 0
+        && incoming().accountStatus == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserPublic(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId)
+            && existing().accountStatus != 'banned'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])) ||
+          (isOwner(userId)
+            && existing().accountStatus == 'blocked'
+            && incoming().accountStatus == 'last_chance'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'updatedAt']))
+        );
+
+      match /private/pii {
+        allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidUserPii(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidUserPii(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (isOwner(userId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'tcKimlikLast4', 'otpVerified', 'identityVerified', 'selfieVerified', 'updatedAt']))
+          );
+      }
+    }
+
+    match /drivers/{driverId} {
+      allow get: if isValidId(driverId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().ownerUid == request.auth.uid) ||
+        (isSignedIn() && existing().approvalStatus == 'approved' && existing().accountStatus in ['active', 'last_chance'])
+      );
+
+      allow list: if isAdmin() || (
+        isSignedIn() && (
+          existing().ownerUid == request.auth.uid ||
+          (existing().approvalStatus == 'approved' && existing().accountStatus in ['active', 'last_chance'])
+        )
+      );
+
+      allow create: if isVerified()
+        && isValidId(driverId)
+        && isValidDriver(incoming(), driverId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (incoming().approvalStatus == 'pending'
+            && incoming().warningsCount == 0
+            && incoming().accountStatus == 'active')
+        );
+
+      allow update: if isVerified()
+        && isValidId(driverId)
+        && isValidDriver(incoming(), driverId)
+        && incoming().driverId == existing().driverId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().ownerUid == request.auth.uid
+            && existing().accountStatus != 'banned'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'pricePerKm', 'baseFee', 'loadingFee', 'isOnline', 'fakeGpsDetected',
+              'lat', 'lng', 'subscriptionStatus', 'trialDaysLeft', 'updatedAt'
+            ])) ||
+          (existing().ownerUid == request.auth.uid
+            && existing().accountStatus == 'blocked'
+            && incoming().accountStatus == 'last_chance'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'updatedAt']))
+        );
+    }
+
+    match /contracts/{contractId} {
+      allow get: if isValidId(contractId) && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(contractId)
+        && isValidContract(incoming(), contractId)
+        && incoming().uid == request.auth.uid
+        && incoming().acceptedAt == request.time;
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (
+        isAdmin() ||
+        (isSignedIn() && (existing().customerUid == request.auth.uid || existing().driverUid == request.auth.uid))
+      );
+
+      allow list: if isAdmin() || (
+        isSignedIn() && (existing().customerUid == request.auth.uid || existing().driverUid == request.auth.uid)
+      );
+
+      allow create: if isVerified()
+        && isValidId(bookingId)
+        && isValidBooking(incoming(), bookingId)
+        && incoming().customerUid == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().pinVerified == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(bookingId)
+        && isValidBooking(incoming(), bookingId)
+        && incoming().bookingId == existing().bookingId
+        && incoming().customerUid == existing().customerUid
+        && incoming().driverUid == existing().driverUid
+        && incoming().driverId == existing().driverId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().status in ['active', 'in_progress']
+            && (existing().customerUid == request.auth.uid || existing().driverUid == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'pinVerified', 'updatedAt']))
+        );
+    }
+
+    match /sosAlerts/{alertId} {
+      allow get: if isValidId(alertId) && (isAdmin() || (isSignedIn() && existing().reporterUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().reporterUid == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(alertId)
+        && isValidSosAlert(incoming(), alertId)
+        && incoming().reporterUid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(alertId)
+        && isValidSosAlert(incoming(), alertId)
+        && incoming().alertId == existing().alertId
+        && incoming().reporterUid == existing().reporterUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existing().status == 'open'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+  }
+}

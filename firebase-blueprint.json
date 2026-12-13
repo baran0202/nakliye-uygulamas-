@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public non-PII profile for platform users (customers and drivers).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["customer", "driver"] },
+        "rating": { "type": "number" },
+        "ratingCount": { "type": "number" },
+        "warningsCount": { "type": "number" },
+        "accountStatus": { "type": "string", "enum": ["active", "blocked", "last_chance", "banned"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "rating", "ratingCount", "warningsCount", "accountStatus", "createdAt"]
+    },
+    "UserPrivatePii": {
+      "title": "UserPrivatePii",
+      "description": "Strictly isolated PII document for phone, T.C. Kimlik verification hash, and selfie verification state.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "tcKimlikLast4": { "type": "string", "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "otpVerified": { "type": "boolean" },
+        "identityVerified": { "type": "boolean" },
+        "selfieVerified": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "phone", "otpVerified", "identityVerified", "selfieVerified", "updatedAt"]
+    },
+    "DriverListing": {
+      "title": "DriverListing",
+      "description": "Driver profile, self-set km tariff, vehicle specs, subscription state, and live GPS position.",
+      "type": "object",
+      "properties": {
+        "driverId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["kurye", "sehir_ici_nakliye", "sehirler_arasi_nakliye", "taksi", "paylasimli"] },
+        "pricePerKm": { "type": "number" },
+        "baseFee": { "type": "number" },
+        "loadingFee": { "type": "number" },
+        "vehicleBrand": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "vehicleModel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "vehicleYear": { "type": "number" },
+        "plate": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "capacityInfo": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "ibanMasked": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "paymentMethods": { "type": "array" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "subscriptionStatus": { "type": "string", "enum": ["trial", "active", "expired"] },
+        "trialDaysLeft": { "type": "number" },
+        "isOnline": { "type": "boolean" },
+        "fakeGpsDetected": { "type": "boolean" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "rating": { "type": "number" },
+        "completedTrips": { "type": "number" },
+        "warningsCount": { "type": "number" },
+        "accountStatus": { "type": "string", "enum": ["active", "blocked", "last_chance", "banned"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["driverId", "ownerUid", "fullName", "category", "pricePerKm", "baseFee", "loadingFee", "vehicleBrand", "vehicleModel", "vehicleYear", "plate", "approvalStatus", "subscriptionStatus", "trialDaysLeft", "isOnline", "fakeGpsDetected", "lat", "lng", "rating", "completedTrips", "warningsCount", "accountStatus", "createdAt"]
+    },
+    "LegalContractAcceptance": {
+      "title": "LegalContractAcceptance",
+      "description": "Immutable audit record of mandatory scrolled contract acceptance or Son Hak apology commitment.",
+      "type": "object",
+      "properties": {
+        "contractId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "contractType": { "type": "string", "enum": ["driver_onboarding_agreement", "son_hak_apology_commitment"] },
+        "scrolledToBottom": { "type": "boolean" },
+        "deviceInfo": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "acceptedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["contractId", "uid", "contractType", "scrolledToBottom", "deviceInfo", "acceptedAt"]
+    },
+    "BookingRecord": {
+      "title": "BookingRecord",
+      "description": "Transport, courier, taxi, or rideshare booking with dynamic driver price, 4-digit PIN, and mutual ratings.",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "driverUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "driverId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "serviceType": { "type": "string", "enum": ["nakliye", "kurye", "taksi", "paylasimli"] },
+        "originLabel": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "destinationLabel": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "distanceKm": { "type": "number" },
+        "durationMin": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "pinCode": { "type": "string", "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "pinVerified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "in_progress", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookingId", "customerUid", "driverUid", "driverId", "serviceType", "originLabel", "destinationLabel", "distanceKm", "durationMin", "totalPrice", "pinCode", "pinVerified", "status", "createdAt"]
+    },
+    "SosAlert": {
+      "title": "SosAlert",
+      "description": "Emergency SOS notification sent to the Admin Control Center with live coordinates.",
+      "type": "object",
+      "properties": {
+        "alertId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "reporterRole": { "type": "string", "enum": ["customer", "driver"] },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "note": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["alertId", "reporterUid", "reporterName", "reporterRole", "lat", "lng", "note", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public non-PII user profiles for ratings and discipline state."
+    },
+    "/users/{userId}/private/pii": {
+      "schema": { "$ref": "#/entities/UserPrivatePii" },
+      "description": "Strictly isolated owner/admin-only PII document."
+    },
+    "/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/DriverListing" },
+      "description": "Driver profiles, tariffs, vehicle specs, subscription state, and live GPS."
+    },
+    "/contracts/{contractId}": {
+      "schema": { "$ref": "#/entities/LegalContractAcceptance" },
+      "description": "Immutable timestamped legal agreement and Son Hak apology records."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/BookingRecord" },
+      "description": "Active and completed transport bookings with PIN verification."
+    },
+    "/sosAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SosAlert" },
+      "description": "Emergency SOS alerts monitored by Admin."
+    }
+  }
+}

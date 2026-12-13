@@ -1,0 +1,10 @@
+{
+  "name": "YolBir — Komisyonsuz Nakliye, Kurye, Taksi ve Paylaşımlı Yolculuk",
+  "description": "Şoför odaklı dinamik km fiyatlandırması, canlı Google Maps rota takibi, 60 gün ücretsiz deneme aboneliği, 5 uyarı/Son Hak disiplin mekanizması ve admin kontrol paneli sunan komisyonsuz ulaşım ve lojistik platformu.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
